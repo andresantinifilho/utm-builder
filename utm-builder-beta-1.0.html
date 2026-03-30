@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UTM Builder — Taxonomia Padronizada</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a38;
+    --accent: #4ade80;
+    --accent2: #818cf8;
+    --accent3: #f472b6;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --danger: #f87171;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(74,222,128,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(74,222,128,.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 0;
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,15,.9);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  header .wrap { display: flex; align-items: center; justify-content: space-between; }
+
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+
+  .logo-badge {
+    background: var(--accent);
+    color: #000;
+    font-size: .65rem;
+    padding: 2px 8px;
+    border-radius: 100px;
+    letter-spacing: .05em;
+  }
+
+  .tabs {
+    display: flex; gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+  }
+
+  .tab {
+    padding: 6px 16px;
+    border-radius: 7px;
+    font-size: .8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  main { padding: 40px 0 80px; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .builder-grid {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+
+  .card-title {
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 24px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .field { margin-bottom: 20px; }
+
+  .field label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 8px;
+  }
+
+  .field label .required {
+    color: var(--accent3);
+    font-size: .6rem;
+  }
+
+  .field label .param-hint {
+    font-family: 'Space Mono', monospace;
+    font-size: .65rem;
+    color: var(--accent2);
+    background: rgba(129,140,248,.1);
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: auto;
+  }
+
+  input, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    font-size: .875rem;
+    transition: all .2s;
+    outline: none;
+    appearance: none;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(74,222,128,.12);
+  }
+
+  input::placeholder { color: var(--muted); }
+  select option { background: var(--surface2); }
+
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '▾';
+    position: absolute;
+    right: 14px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+    font-size: .75rem;
+  }
+
+  .preview-card {
+    position: sticky;
+    top: 90px;
+  }
+
+  .url-display {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: .72rem;
+    line-height: 1.7;
+    word-break: break-all;
+    color: var(--muted);
+    min-height: 80px;
+  }
+
+  .url-display .url-base { color: var(--text); }
+  .url-display .param-key { color: var(--accent2); }
+  .url-display .param-val { color: var(--accent); }
+  .url-display .separator { color: var(--muted); }
+
+  .btn {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Sora', sans-serif;
+    font-weight: 700;
+    font-size: .875rem;
+    cursor: pointer;
+    transition: all .2s;
+    margin-top: 12px;
+  }
+
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #22c55e; transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent2); }
+
+  .copy-feedback {
+    text-align: center;
+    font-size: .75rem;
+    color: var(--accent);
+    height: 20px;
+    margin-top: 8px;
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .copy-feedback.show { opacity: 1; }
+
+  .param-chips {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-top: 8px;
+  }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(74,222,128,.08);
+    border: 1px solid rgba(74,222,128,.2);
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: .65rem;
+    padding: 3px 10px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .chip:hover { background: rgba(74,222,128,.18); }
+
+  .history-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .history-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: center;
+    transition: border-color .2s;
+  }
+  .history-item:hover { border-color: var(--accent2); }
+
+  .history-url {
+    font-family: 'Space Mono', monospace;
+    font-size: .7rem;
+    color: var(--muted);
+    word-break: break-all;
+  }
+
+  .history-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+
+  .tag {
+    font-size: .65rem;
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-weight: 600;
+  }
+  .tag-medium { background: rgba(129,140,248,.15); color: var(--accent2); }
+  .tag-source { background: rgba(74,222,128,.1); color: var(--accent); }
+  .tag-campaign { background: rgba(244,114,182,.1); color: var(--accent3); }
+
+  .history-actions { display: flex; gap: 8px; }
+
+  .icon-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 7px 10px;
+    cursor: pointer;
+    font-size: .75rem;
+    transition: all .2s;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--accent); }
+
+  .taxonomy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+  }
+
+  .taxonomy-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .taxonomy-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .taxonomy-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+
+  .taxonomy-param {
+    font-family: 'Space Mono', monospace;
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .taxonomy-desc { font-size: .75rem; color: var(--muted); margin-top: 1px; }
+
+  .taxonomy-values { padding: 12px 20px; }
+
+  .value-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(255,255,255,.04);
+    font-size: .8rem;
+  }
+  .value-row:last-child { border-bottom: none; }
+
+  .value-key {
+    font-family: 'Space Mono', monospace;
+    color: var(--accent);
+    font-size: .72rem;
+  }
+  .value-label { color: var(--muted); font-size: .75rem; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .stat-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: .75rem;
+    color: var(--muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+
+  .alert {
+    background: rgba(74,222,128,.08);
+    border: 1px solid rgba(74,222,128,.25);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: .8rem;
+    color: var(--accent);
+    margin-bottom: 20px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .alert span { font-size: 1rem; }
+
+  .field-error {
+    font-size: .72rem;
+    color: var(--danger);
+    margin-top: 5px;
+    display: none;
+  }
+  .field-error.show { display: block; }
+
+  .field-success {
+    font-size: .72rem;
+    color: var(--accent);
+    margin-top: 5px;
+    display: none;
+  }
+  .field-success.show { display: block; }
+
+  input.input-invalid {
+    border-color: var(--danger) !important;
+    box-shadow: 0 0 0 3px rgba(248,113,113,.12) !important;
+  }
+  input.input-valid {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(74,222,128,.08) !important;
+  }
+
+  .incoherence-alert {
+    background: rgba(248,113,113,.08);
+    border: 1px solid rgba(248,113,113,.3);
+    border-radius: 10px;
+    padding: 11px 15px;
+    font-size: .78rem;
+    color: #fca5a5;
+    margin-top: 16px;
+    display: none;
+    gap: 10px;
+    align-items: flex-start;
+    line-height: 1.5;
+  }
+  .incoherence-alert.show { display: flex; }
+  .incoherence-alert b { color: #f1f5f9; }
+
+  #chk-medium.warn { color: #fbbf24; }
+
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty p { font-size: .9rem; }
+
+  /* ===== CHANGELOG ===== */
+  .cl-hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 20px;
+  }
+  .cl-hero-left { flex: 1; }
+  .cl-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(74,222,128,.1);
+    border: 1px solid rgba(74,222,128,.2);
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 100px;
+    margin-bottom: 12px;
+  }
+  .cl-hero-title { font-size: 1.5rem; font-weight: 700; color: var(--text); margin-bottom: 6px; line-height: 1.2; }
+  .cl-hero-sub { font-size: .85rem; color: var(--muted); }
+  .cl-stats { display: flex; gap: 12px; flex-shrink: 0; }
+  .cl-stat { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; text-align: center; min-width: 80px; }
+  .cl-stat-val { font-family: 'Space Mono', monospace; font-size: 1.4rem; font-weight: 700; color: var(--accent); line-height: 1; }
+  .cl-stat-lbl { font-size: .65rem; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-top: 5px; }
+
+  .cl-filters { display: flex; gap: 8px; align-items: center; margin-bottom: 24px; flex-wrap: wrap; }
+  .cl-filter-pill { padding: 5px 14px; border-radius: 100px; font-size: .75rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--muted); transition: all .2s; }
+  .cl-filter-pill:hover { border-color: var(--accent2); color: var(--text); }
+  .cl-filter-pill.active { color: #000; border-color: transparent; }
+  .cl-filter-pill.active.f-all     { background: var(--accent); }
+  .cl-filter-pill.active.f-feature { background: var(--accent); }
+  .cl-filter-pill.active.f-fix     { background: #fbbf24; }
+  .cl-filter-pill.active.f-ux      { background: var(--accent2); }
+
+  .cl-timeline { display: flex; flex-direction: column; }
+  .cl-entry { display: flex; gap: 0; }
+  .cl-spine { display: flex; flex-direction: column; align-items: center; width: 48px; flex-shrink: 0; padding-top: 2px; }
+  .cl-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; border: 2px solid var(--bg); position: relative; z-index: 1; }
+  .cl-dot.feature { background: var(--accent);  box-shadow: 0 0 0 3px rgba(74,222,128,.2); }
+  .cl-dot.fix     { background: #fbbf24;         box-shadow: 0 0 0 3px rgba(251,191,36,.2); }
+  .cl-dot.ux      { background: var(--accent2);  box-shadow: 0 0 0 3px rgba(129,140,248,.2); }
+  .cl-line { width: 1px; flex: 1; background: var(--border); min-height: 20px; margin: 4px 0; }
+  .cl-body { flex: 1; padding-bottom: 28px; padding-left: 4px; }
+  .cl-date { font-family: 'Space Mono', monospace; font-size: .65rem; color: var(--muted); margin-bottom: 8px; letter-spacing: .04em; }
+  .cl-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; transition: border-color .2s; }
+  .cl-card:hover { border-color: rgba(255,255,255,.12); }
+  .cl-card.featured { border-color: rgba(74,222,128,.3); }
+  .cl-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .cl-badge { font-size: .62rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px; border-radius: 100px; }
+  .cl-badge.feature { background: rgba(74,222,128,.12);  color: var(--accent);  border: 1px solid rgba(74,222,128,.25); }
+  .cl-badge.fix     { background: rgba(251,191,36,.12);  color: #fbbf24;        border: 1px solid rgba(251,191,36,.25); }
+  .cl-badge.ux      { background: rgba(129,140,248,.12); color: var(--accent2); border: 1px solid rgba(129,140,248,.25); }
+  .cl-card-title { font-size: .95rem; font-weight: 700; color: var(--text); }
+  .cl-new-badge { font-size: .6rem; font-weight: 700; background: var(--accent); color: #000; padding: 2px 7px; border-radius: 100px; letter-spacing: .05em; text-transform: uppercase; margin-left: auto; }
+  .cl-card-desc { font-size: .82rem; color: var(--muted); line-height: 1.6; margin-bottom: 12px; }
+  .cl-card-desc strong { color: var(--text); font-weight: 600; }
+  .cl-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cl-chip { font-family: 'Space Mono', monospace; font-size: .62rem; padding: 3px 9px; border-radius: 100px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+  .cl-legend { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; margin-top: 20px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+  .cl-legend-item { display: flex; align-items: center; gap: 7px; font-size: .75rem; color: var(--muted); }
+  .cl-legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 768px) {
+    .builder-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .preview-card { position: static; }
+    header .wrap { flex-direction: column; gap: 12px; }
+    .cl-hero { flex-direction: column; }
+    .cl-stats { width: 100%; justify-content: space-between; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="logo">
+      <span>UTM Builder</span>
+      <span class="logo-badge">INTERNO</span>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('builder')">🔗 Builder</button>
+      <button class="tab" onclick="switchTab('historico')">📋 Histórico</button>
+      <button class="tab" onclick="switchTab('taxonomia')">📚 Taxonomia</button>
+      <button class="tab" onclick="switchTab('atualizacoes')">🚀 Atualizações</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <!-- BUILDER -->
+    <div class="page active" id="page-builder">
+      <div class="alert">
+        <span>💡</span>
+        <div>Use os campos abaixo para construir links UTM padronizados. Os valores aceitos seguem a taxonomia definida pelo time.</div>
+      </div>
+
+      <div class="builder-grid">
+        <div>
+          <div class="card">
+            <div class="card-title">URL de Destino</div>
+            <div class="field">
+              <label>URL Base <span class="required">obrigatório</span></label>
+              <input type="url" id="url-base" placeholder="https://seusite.com.br/pagina" oninput="buildURL()">
+              <div class="field-error" id="err-url">⚠ URL inválida — inclua o protocolo (https://)</div>
+              <div class="field-success" id="ok-url">✓ URL válida</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="card-title">Parâmetros UTM</div>
+
+            <div class="field">
+              <label>
+                utm_source <span class="required">obrigatório</span>
+                <span class="param-hint">origem do tráfego</span>
+              </label>
+              <div class="select-wrap">
+                <select id="utm_source" onchange="buildURL()">
+                  <option value="">Selecione a fonte</option>
+                  <option value="google">google</option>
+                  <option value="meta">meta</option>
+                  <option value="instagram">instagram</option>
+                  <option value="facebook">facebook</option>
+                  <option value="threads">threads</option>
+                  <option value="linkedin">linkedin</option>
+                  <option value="tiktok">tiktok</option>
+                  <option value="email">email</option>
+                  <option value="whatsapp">whatsapp</option>
+                  <option value="influencer">influencer</option>
+                  <option value="parceiro">parceiro</option>
+                  <option value="organico">organico</option>
+                </select>
+              </div>
+              <div class="param-chips">
+                <div class="chip" onclick="setVal('utm_source','google')">google</div>
+                <div class="chip" onclick="setVal('utm_source','meta')">meta</div>
+                <div class="chip" onclick="setVal('utm_source','instagram')">instagram</div>
+                <div class="chip" onclick="setVal('utm_source','facebook')">facebook</div>
+                <div class="chip" onclick="setVal('utm_source','linkedin')">linkedin</div>
+                <div class="chip" onclick="setVal('utm_source','email')">email</div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>
+                utm_medium <span class="required">obrigatório</span>
+                <span class="param-hint">canal / mídia</span>
+              </label>
+              <div class="select-wrap">
+                <select id="utm_medium" onchange="buildURL()">
+                  <option value="">Selecione o canal</option>
+                  <option value="cpc">cpc</option>
+                  <option value="cpm">cpm</option>
+                  <option value="display">display</option>
+                  <option value="social">social</option>
+                  <option value="email">email</option>
+                  <option value="push">push</option>
+                  <option value="sms">sms</option>
+                  <option value="influencer">influencer</option>
+                  <option value="afiliado">afiliado</option>
+                  <option value="organico">organico</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="incoherence-alert" id="incoherence-alert">
+              <span>⚠️</span>
+              <div id="incoherence-msg"></div>
+            </div>
+
+            <div class="field">
+              <label>
+                utm_campaign <span class="required">obrigatório</span>
+                <span class="param-hint">nome da campanha</span>
+              </label>
+              <input type="text" id="utm_campaign" placeholder="ex: black-friday-2025" oninput="formatField(this); buildURL()">
+              <div class="field-error" id="err-campaign">Use apenas letras minúsculas, números e hífens</div>
+            </div>
+
+            <div class="field">
+              <label>
+                utm_content
+                <span class="param-hint">variação / criativo</span>
+              </label>
+              <input type="text" id="utm_content" placeholder="ex: banner-topo-v1" oninput="formatField(this); buildURL()">
+            </div>
+
+            <div class="field">
+              <label>
+                utm_term
+                <span class="param-hint">palavra-chave (search)</span>
+              </label>
+              <input type="text" id="utm_term" placeholder="ex: software-gestao" oninput="formatField(this); buildURL()">
+            </div>
+
+            <div class="field">
+              <label>
+                utm_id
+                <span class="param-hint">ID da campanha</span>
+              </label>
+              <input type="text" id="utm_id" placeholder="ex: 12345 ou camp-bfriday-2025" oninput="formatField(this); buildURL()">
+            </div>
+
+            <div class="field">
+              <label>
+                utm_source_platform
+                <span class="param-hint">plataforma de origem</span>
+              </label>
+              <div class="select-wrap">
+                <select id="utm_source_platform" onchange="buildURL()">
+                  <option value="">Selecione a plataforma</option>
+                  <option value="google_ads">google_ads</option>
+                  <option value="meta_ads">meta_ads</option>
+                  <option value="linkedin_ads">linkedin_ads</option>
+                  <option value="tiktok_ads">tiktok_ads</option>
+                  <option value="dv360">dv360</option>
+                  <option value="search_ads_360">search_ads_360</option>
+                  <option value="klaviyo">klaviyo</option>
+                  <option value="rd_station">rd_station</option>
+                  <option value="manual">manual</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PREVIEW -->
+        <div class="preview-card">
+          <div class="card">
+            <div class="card-title">Link Gerado</div>
+            <div class="url-display" id="url-preview">
+              <span style="color:var(--muted);font-style:italic">Preencha os campos para gerar o link…</span>
+            </div>
+            <button class="btn btn-primary" onclick="copyURL()">📋 Copiar Link</button>
+            <button class="btn btn-secondary" onclick="saveToHistory()">💾 Salvar no Histórico</button>
+            <div class="copy-feedback" id="copy-msg">✓ Copiado para a área de transferência!</div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="card-title">Checklist</div>
+            <div id="checklist" style="display:flex;flex-direction:column;gap:8px;font-size:.8rem;color:var(--muted)">
+              <div id="chk-url">⬜ URL base informada</div>
+              <div id="chk-source">⬜ utm_source definido</div>
+              <div id="chk-medium">⬜ utm_medium definido</div>
+              <div id="chk-campaign">⬜ utm_campaign definido</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div class="page" id="page-historico">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">Links Gerados</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-sources">—</div>
+          <div class="stat-label">Source Mais Usado</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-medium">—</div>
+          <div class="stat-label">Medium Mais Usado</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-today">0</div>
+          <div class="stat-label">Hoje</div>
+        </div>
+      </div>
+      <div class="history-list" id="history-list">
+        <div class="empty">
+          <div class="empty-icon">📭</div>
+          <p>Nenhum link salvo ainda.<br>Gere e salve um link na aba Builder.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAXONOMIA -->
+    <div class="page" id="page-taxonomia">
+      <div class="alert">
+        <span>📌</span>
+        <div>Esta é a taxonomia oficial do time. Utilize <strong>apenas</strong> estes valores para garantir consistência nos relatórios do GA4 e plataformas de BI.</div>
+      </div>
+
+      <div class="taxonomy-grid">
+        <div class="taxonomy-card">
+          <div class="taxonomy-header">
+            <div class="taxonomy-icon" style="background:rgba(74,222,128,.12)">🌐</div>
+            <div>
+              <div class="taxonomy-param">utm_source</div>
+              <div class="taxonomy-desc">Origem do tráfego</div>
+            </div>
+          </div>
+          <div class="taxonomy-values">
+            <div class="value-row"><span class="value-key">google</span><span class="value-label">Google Ads / Busca orgânica</span></div>
+            <div class="value-row"><span class="value-key">meta</span><span class="value-label">Meta Ads (campanhas pagas)</span></div>
+            <div class="value-row"><span class="value-key">instagram</span><span class="value-label">Instagram (posts orgânicos)</span></div>
+            <div class="value-row"><span class="value-key">facebook</span><span class="value-label">Facebook (posts orgânicos)</span></div>
+            <div class="value-row"><span class="value-key">threads</span><span class="value-label">Threads (posts orgânicos)</span></div>
+            <div class="value-row"><span class="value-key">linkedin</span><span class="value-label">LinkedIn Ads / Organic</span></div>
+            <div class="value-row"><span class="value-key">tiktok</span><span class="value-label">TikTok Ads</span></div>
+            <div class="value-row"><span class="value-key">email</span><span class="value-label">Email Marketing</span></div>
+            <div class="value-row"><span class="value-key">whatsapp</span><span class="value-label">WhatsApp / Disparos</span></div>
+            <div class="value-row"><span class="value-key">influencer</span><span class="value-label">Influenciadores</span></div>
+            <div class="value-row"><span class="value-key">parceiro</span><span class="value-label">Parcerias / Co-marketing</span></div>
+            <div class="value-row"><span class="value-key">organico</span><span class="value-label">Posts orgânicos (genérico)</span></div>
+          </div>
+        </div>
+
+        <div class="taxonomy-card">
+          <div class="taxonomy-header">
+            <div class="taxonomy-icon" style="background:rgba(129,140,248,.12)">📡</div>
+            <div>
+              <div class="taxonomy-param">utm_medium</div>
+              <div class="taxonomy-desc">Canal / Tipo de mídia</div>
+            </div>
+          </div>
+          <div class="taxonomy-values">
+            <div class="value-row"><span class="value-key">cpc</span><span class="value-label">Custo por Clique</span></div>
+            <div class="value-row"><span class="value-key">cpm</span><span class="value-label">Custo por Mil Impressões</span></div>
+            <div class="value-row"><span class="value-key">display</span><span class="value-label">Banners / Display</span></div>
+            <div class="value-row"><span class="value-key">social</span><span class="value-label">Redes Sociais Pagas</span></div>
+            <div class="value-row"><span class="value-key">email</span><span class="value-label">Email</span></div>
+            <div class="value-row"><span class="value-key">push</span><span class="value-label">Push Notification</span></div>
+            <div class="value-row"><span class="value-key">sms</span><span class="value-label">SMS</span></div>
+            <div class="value-row"><span class="value-key">influencer</span><span class="value-label">Influenciador / Creator</span></div>
+            <div class="value-row"><span class="value-key">afiliado</span><span class="value-label">Afiliados</span></div>
+            <div class="value-row"><span class="value-key">organico</span><span class="value-label">Tráfego Orgânico</span></div>
+          </div>
+        </div>
+
+        <div class="taxonomy-card">
+          <div class="taxonomy-header">
+            <div class="taxonomy-icon" style="background:rgba(244,114,182,.12)">🎯</div>
+            <div>
+              <div class="taxonomy-param">utm_campaign</div>
+              <div class="taxonomy-desc">Nomenclatura de campanhas</div>
+            </div>
+          </div>
+          <div class="taxonomy-values">
+            <div class="value-row"><span class="value-key">estrutura</span><span class="value-label">Regras de formação</span></div>
+            <div class="value-row"><span class="value-key">[nome]</span><span class="value-label">Nome descritivo da ação</span></div>
+            <div class="value-row"><span class="value-key">[ano]</span><span class="value-label">Ano: 2025, 2026…</span></div>
+            <div class="value-row"><span class="value-key">[fase]</span><span class="value-label">top, mid, bottom</span></div>
+            <div style="margin-top:10px;padding:10px;background:var(--bg);border-radius:8px;font-size:.72rem;color:var(--muted)">
+              📐 Padrão: <span style="color:var(--accent);font-family:'Space Mono',monospace">[nome]-[ano]-[fase]</span><br>
+              Ex: <span style="color:var(--text);font-family:'Space Mono',monospace">black-friday-2025-bottom</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="taxonomy-card">
+          <div class="taxonomy-header">
+            <div class="taxonomy-icon" style="background:rgba(251,191,36,.12)">🎨</div>
+            <div>
+              <div class="taxonomy-param">utm_content</div>
+              <div class="taxonomy-desc">Identificação do criativo</div>
+            </div>
+          </div>
+          <div class="taxonomy-values">
+            <div class="value-row"><span class="value-key">[formato]</span><span class="value-label">banner, video, stories, reel</span></div>
+            <div class="value-row"><span class="value-key">[posicao]</span><span class="value-label">topo, meio, rodape</span></div>
+            <div class="value-row"><span class="value-key">[versao]</span><span class="value-label">v1, v2, v3…</span></div>
+            <div style="margin-top:10px;padding:10px;background:var(--bg);border-radius:8px;font-size:.72rem;color:var(--muted)">
+              📐 Padrão: <span style="color:var(--accent);font-family:'Space Mono',monospace">[formato]-[posicao]-[versao]</span><br>
+              Ex: <span style="color:var(--text);font-family:'Space Mono',monospace">banner-topo-v2</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="taxonomy-card">
+          <div class="taxonomy-header">
+            <div class="taxonomy-icon" style="background:rgba(251,191,36,.12)">🔑</div>
+            <div>
+              <div class="taxonomy-param">utm_id</div>
+              <div class="taxonomy-desc">Identificador único da campanha</div>
+            </div>
+          </div>
+          <div class="taxonomy-values">
+            <div class="value-row"><span class="value-key">numérico</span><span class="value-label">ID do Google Ads / Meta Ads</span></div>
+            <div class="value-row"><span class="value-key">slug</span><span class="value-label">Identificador legível do time</span></div>
+            <div style="margin-top:10px;padding:10px;background:var(--bg);border-radius:8px;font-size:.72rem;color:var(--muted)">
+              📐 Uso: vincular cliques ao GA4 via <span style="color:var(--accent);font-family:'Space Mono',monospace">campaign_id</span><br>
+              Ex: <span style="color:var(--text);font-family:'Space Mono',monospace">12345678</span> ou <span style="color:var(--text);font-family:'Space Mono',monospace">bfriday-2025</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="taxonomy-card">
+          <div class="taxonomy-header">
+            <div class="taxonomy-icon" style="background:rgba(56,189,248,.12)">🖥️</div>
+            <div>
+              <div class="taxonomy-param">utm_source_platform</div>
+              <div class="taxonomy-desc">Plataforma de veiculação (GA4)</div>
+            </div>
+          </div>
+          <div class="taxonomy-values">
+            <div class="value-row"><span class="value-key">google_ads</span><span class="value-label">Google Ads</span></div>
+            <div class="value-row"><span class="value-key">meta_ads</span><span class="value-label">Facebook / Instagram Ads</span></div>
+            <div class="value-row"><span class="value-key">linkedin_ads</span><span class="value-label">LinkedIn Ads</span></div>
+            <div class="value-row"><span class="value-key">tiktok_ads</span><span class="value-label">TikTok Ads</span></div>
+            <div class="value-row"><span class="value-key">dv360</span><span class="value-label">Display & Video 360</span></div>
+            <div class="value-row"><span class="value-key">search_ads_360</span><span class="value-label">Search Ads 360</span></div>
+            <div class="value-row"><span class="value-key">klaviyo</span><span class="value-label">Klaviyo (Email)</span></div>
+            <div class="value-row"><span class="value-key">rd_station</span><span class="value-label">RD Station</span></div>
+            <div class="value-row"><span class="value-key">manual</span><span class="value-label">Inserção manual / planilha</span></div>
+          </div>
+        </div>
+
+        <div class="taxonomy-card" style="grid-column: 1 / -1">
+          <div class="taxonomy-header">
+            <div class="taxonomy-icon" style="background:rgba(34,197,94,.12)">⚠️</div>
+            <div>
+              <div class="taxonomy-param">Regras Gerais</div>
+              <div class="taxonomy-desc">Sempre siga estas convenções</div>
+            </div>
+          </div>
+          <div class="taxonomy-values" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px">
+            <div class="value-row" style="border:none;gap:8px"><span style="color:var(--accent)">✓</span><span class="value-label">Tudo em <strong style="color:var(--text)">minúsculas</strong></span></div>
+            <div class="value-row" style="border:none;gap:8px"><span style="color:var(--accent)">✓</span><span class="value-label">Palavras separadas por <strong style="color:var(--text)">hífen (-)</strong></span></div>
+            <div class="value-row" style="border:none;gap:8px"><span style="color:var(--accent)">✓</span><span class="value-label"><strong style="color:var(--text)">Sem espaços</strong> em nenhum campo</span></div>
+            <div class="value-row" style="border:none;gap:8px"><span style="color:var(--accent)">✓</span><span class="value-label"><strong style="color:var(--text)">Sem acentos</strong> ou caracteres especiais</span></div>
+            <div class="value-row" style="border:none;gap:8px"><span style="color:var(--danger)">✗</span><span class="value-label">Não use: Facebook, Instagram, Google Ads</span></div>
+            <div class="value-row" style="border:none;gap:8px"><span style="color:var(--danger)">✗</span><span class="value-label">Não use espaços, use hífens</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ATUALIZAÇÕES -->
+    <div class="page" id="page-atualizacoes">
+
+      <!-- HERO -->
+      <div class="cl-hero">
+        <div class="cl-hero-left">
+          <div class="cl-eyebrow">Changelog</div>
+          <div class="cl-hero-title">O que há de novo no UTM Builder</div>
+          <div class="cl-hero-sub">Histórico de melhorias, correções e novas funcionalidades do time.</div>
+        </div>
+        <div class="cl-stats">
+          <div class="cl-stat">
+            <div class="cl-stat-val">v1.4</div>
+            <div class="cl-stat-lbl">Versão atual</div>
+          </div>
+          <div class="cl-stat">
+            <div class="cl-stat-val">6</div>
+            <div class="cl-stat-lbl">Updates</div>
+          </div>
+          <div class="cl-stat">
+            <div class="cl-stat-val">Mar 26</div>
+            <div class="cl-stat-lbl">Último update</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILTROS -->
+      <div class="cl-filters">
+        <div class="cl-filter-pill f-all active" onclick="filterChangelog('all', this)">Todos</div>
+        <div class="cl-filter-pill f-feature" onclick="filterChangelog('feature', this)">✦ Nova feature</div>
+        <div class="cl-filter-pill f-fix" onclick="filterChangelog('fix', this)">⚡ Correção</div>
+        <div class="cl-filter-pill f-ux" onclick="filterChangelog('ux', this)">◈ Melhoria de UX</div>
+      </div>
+
+      <!-- TIMELINE -->
+      <div class="cl-timeline" id="cl-timeline">
+
+        <!-- v1.4 — Correção regra meta/cpc -->
+        <div class="cl-entry" data-type="fix">
+          <div class="cl-spine">
+            <div class="cl-dot fix"></div>
+            <div class="cl-line"></div>
+          </div>
+          <div class="cl-body">
+            <div class="cl-date">Março 2026 · v1.4</div>
+            <div class="cl-card">
+              <div class="cl-card-head">
+                <span class="cl-badge fix">Correção</span>
+                <span class="cl-card-title">Regra de incoerência incorreta para meta + cpc</span>
+                <span class="cl-new-badge">Novo</span>
+              </div>
+              <div class="cl-card-desc">
+                A combinação <strong>meta + cpc</strong> estava sendo sinalizada como incoerente, o que estava errado. <strong>meta</strong> como source representa campanhas pagas no Meta Ads — e <strong>cpc</strong>, <strong>cpm</strong>, <strong>display</strong> e <strong>social</strong> são meios perfeitamente válidos para esse contexto. O alerta agora só dispara para <strong>email</strong>, <strong>push</strong> e <strong>sms</strong>, que de fato não são canais da plataforma. Além disso, foram adicionados <strong>instagram</strong>, <strong>facebook</strong> e <strong>threads</strong> como sources distintos para posts orgânicos de redes sociais — com alertas próprios orientando o uso correto.
+              </div>
+              <div class="cl-chips">
+                <span class="cl-chip">Builder</span>
+                <span class="cl-chip">Taxonomia</span>
+                <span class="cl-chip">utm_source</span>
+                <span class="cl-chip">incoherence</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- v1.4 — Validação de URL + Alertas de incoerência -->
+        <div class="cl-entry" data-type="feature">
+          <div class="cl-spine">
+            <div class="cl-dot feature"></div>
+            <div class="cl-line"></div>
+          </div>
+          <div class="cl-body">
+            <div class="cl-date">Março 2026 · v1.4</div>
+            <div class="cl-card featured">
+              <div class="cl-card-head">
+                <span class="cl-badge feature">Nova feature</span>
+                <span class="cl-card-title">Validação de URL em tempo real</span>
+                <span class="cl-new-badge">Novo</span>
+              </div>
+              <div class="cl-card-desc">
+                O campo de URL Base agora valida o conteúdo enquanto você digita. A borda fica <strong>vermelha</strong> com mensagem de erro se o texto não contiver protocolo válido (<strong>https://</strong> ou <strong>http://</strong>), e <strong>verde</strong> com confirmação quando a URL é válida. O link só é gerado após a URL ser considerada correta — evitando UTMs quebradas no GA4.
+              </div>
+              <div class="cl-chips">
+                <span class="cl-chip">Builder</span>
+                <span class="cl-chip">url-base</span>
+                <span class="cl-chip">GA4</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cl-entry" data-type="feature">
+          <div class="cl-spine">
+            <div class="cl-dot feature"></div>
+            <div class="cl-line"></div>
+          </div>
+          <div class="cl-body">
+            <div class="cl-date">Março 2026 · v1.4</div>
+            <div class="cl-card">
+              <div class="cl-card-head">
+                <span class="cl-badge feature">Nova feature</span>
+                <span class="cl-card-title">Alertas de combinação incoerente entre source e medium</span>
+                <span class="cl-new-badge">Novo</span>
+              </div>
+              <div class="cl-card-desc">
+                O Builder agora detecta quando <strong>utm_source</strong> e <strong>utm_medium</strong> formam uma combinação sem sentido — como <strong>google + email</strong> ou <strong>organico + cpc</strong>. Um alerta vermelho aparece entre os campos com uma explicação contextual e sugestão de correção. O checklist lateral também sinaliza o problema com ⚠️ em âmbar. O alerta é apenas informativo e não bloqueia a geração do link.
+              </div>
+              <div class="cl-chips">
+                <span class="cl-chip">Builder</span>
+                <span class="cl-chip">utm_source</span>
+                <span class="cl-chip">utm_medium</span>
+                <span class="cl-chip">Checklist</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- v1.3 — utm_id + utm_source_platform -->
+        <div class="cl-entry" data-type="feature">
+          <div class="cl-spine">
+            <div class="cl-dot feature"></div>
+            <div class="cl-line"></div>
+          </div>
+          <div class="cl-body">
+            <div class="cl-date">Março 2026 · v1.3</div>
+            <div class="cl-card">
+              <div class="cl-card-head">
+                <span class="cl-badge feature">Nova feature</span>
+                <span class="cl-card-title">Novos parâmetros: utm_id e utm_source_platform</span>
+              </div>
+              <div class="cl-card-desc">
+                Dois parâmetros adicionados ao formulário e à aba de Taxonomia. <strong>utm_id</strong> permite vincular o link a uma campanha específica no GA4 via <code style="font-family:'Space Mono',monospace;font-size:.78rem;color:var(--accent2)">campaign_id</code> — aceita tanto IDs numéricos de plataformas (Google Ads, Meta) quanto slugs legíveis criados pelo time. <strong>utm_source_platform</strong> é um parâmetro mais recente do GA4 que identifica a plataforma de veiculação com mais granularidade que o source — inclui google_ads, meta_ads, linkedin_ads, tiktok_ads, dv360, search_ads_360, klaviyo, rd_station e manual.
+              </div>
+              <div class="cl-chips">
+                <span class="cl-chip">Builder</span>
+                <span class="cl-chip">Taxonomia</span>
+                <span class="cl-chip">utm_id</span>
+                <span class="cl-chip">utm_source_platform</span>
+                <span class="cl-chip">GA4</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- v1.2 — Correção do botão copiar -->
+        <div class="cl-entry" data-type="fix">
+          <div class="cl-spine">
+            <div class="cl-dot fix"></div>
+            <div class="cl-line"></div>
+          </div>
+          <div class="cl-body">
+            <div class="cl-date">Março 2026 · v1.2</div>
+            <div class="cl-card">
+              <div class="cl-card-head">
+                <span class="cl-badge fix">Correção</span>
+                <span class="cl-card-title">Botão "Copiar Link" não funcionava dentro do app</span>
+              </div>
+              <div class="cl-card-desc">
+                O botão de copiar o link gerado não funcionava porque a API <strong>navigator.clipboard</strong> é bloqueada em contextos de iframe. A lógica foi reescrita com uma estratégia dupla: tenta a API moderna primeiro e, se falhar, usa um fallback via <code style="font-family:'Space Mono',monospace;font-size:.78rem;color:var(--accent2)">execCommand('copy')</code> com um textarea invisível — que funciona mesmo em ambientes restritos. O feedback visual de confirmação também foi unificado em uma única função reutilizada em todos os botões de cópia.
+              </div>
+              <div class="cl-chips">
+                <span class="cl-chip">Builder</span>
+                <span class="cl-chip">Histórico</span>
+                <span class="cl-chip">clipboard</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- v1.1 — Histórico em memória -->
+        <div class="cl-entry" data-type="ux">
+          <div class="cl-spine">
+            <div class="cl-dot ux"></div>
+            <div class="cl-line"></div>
+          </div>
+          <div class="cl-body">
+            <div class="cl-date">Março 2026 · v1.1</div>
+            <div class="cl-card">
+              <div class="cl-card-head">
+                <span class="cl-badge ux">Melhoria de UX</span>
+                <span class="cl-card-title">Histórico migrado para armazenamento em memória</span>
+              </div>
+              <div class="cl-card-desc">
+                O histórico de links passou a ser armazenado em memória durante a sessão, em vez de depender do <strong>localStorage</strong> do navegador — que não é suportado no ambiente do app. A aba de Histórico agora exibe corretamente os links salvos, as estatísticas de source e medium mais usados, e o contador de links gerados no dia. Os botões de copiar e excluir da lista também foram ajustados para usar o sistema de feedback unificado.
+              </div>
+              <div class="cl-chips">
+                <span class="cl-chip">Histórico</span>
+                <span class="cl-chip">stats</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- v1.0 — Lançamento -->
+        <div class="cl-entry" data-type="feature">
+          <div class="cl-spine">
+            <div class="cl-dot feature"></div>
+          </div>
+          <div class="cl-body">
+            <div class="cl-date">Março 2026 · v1.0</div>
+            <div class="cl-card">
+              <div class="cl-card-head">
+                <span class="cl-badge feature">Lançamento</span>
+                <span class="cl-card-title">Versão inicial do UTM Builder</span>
+              </div>
+              <div class="cl-card-desc">
+                Lançamento do app com três abas principais: <strong>Builder</strong> (formulário com utm_source, utm_medium, utm_campaign, utm_content e utm_term, preview do link em tempo real e checklist), <strong>Histórico</strong> (lista de links salvos com estatísticas) e <strong>Taxonomia</strong> (referência oficial dos valores aceitos pelo time, com regras de nomenclatura para campanhas e criativos).
+              </div>
+              <div class="cl-chips">
+                <span class="cl-chip">Builder</span>
+                <span class="cl-chip">Histórico</span>
+                <span class="cl-chip">Taxonomia</span>
+                <span class="cl-chip">v1.0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- LEGENDA -->
+      <div class="cl-legend">
+        <div class="cl-legend-item"><div class="cl-legend-dot" style="background:var(--accent)"></div>Nova feature</div>
+        <div class="cl-legend-item"><div class="cl-legend-dot" style="background:#fbbf24"></div>Correção de bug</div>
+        <div class="cl-legend-item"><div class="cl-legend-dot" style="background:var(--accent2)"></div>Melhoria de UX</div>
+      </div>
+
+    </div>
+
+  </div>
+</main>
+
+<script>
+  // In-memory storage (no localStorage)
+  let history = [];
+  let currentURL = '';
+
+  function switchTab(tab) {
+    const tabNames = ['builder','historico','taxonomia','atualizacoes'];
+    document.querySelectorAll('.tab').forEach((t,i) => {
+      t.classList.toggle('active', tabNames[i] === tab);
+    });
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + tab).classList.add('active');
+    if (tab === 'historico') renderHistory();
+  }
+
+  function filterChangelog(type, el) {
+    document.querySelectorAll('.cl-filter-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('.cl-entry').forEach(entry => {
+      const match = type === 'all' || entry.dataset.type === type;
+      entry.classList.toggle('hidden', !match);
+    });
+  }
+
+  function formatField(el) {
+    const pos = el.selectionStart;
+    el.value = el.value.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-_]/g, '');
+    el.setSelectionRange(pos, pos);
+  }
+
+  function setVal(id, val) {
+    document.getElementById(id).value = val;
+    buildURL();
+  }
+
+  // Incoherent source+medium combos
+  // Key = source, value = list of mediums that make NO sense with it
+  const INCOHERENT = {
+    google:    { bad: ['email','push','sms','afiliado','social'], hint: '<b>google</b> como source indica mídia paga ou busca orgânica — use <b>cpc</b>, <b>display</b> ou <b>organico</b> como medium.' },
+    meta:      { bad: ['email','push','sms'], hint: '<b>meta</b> como source é para campanhas pagas no Meta Ads — <b>email</b>, <b>push</b> e <b>sms</b> não são canais dessa plataforma. Para posts orgânicos use <b>instagram</b>, <b>facebook</b> ou <b>threads</b> como source.' },
+    linkedin:  { bad: ['email','push','sms','afiliado'], hint: '<b>linkedin</b> como source é mídia social — use <b>social</b>, <b>cpc</b> ou <b>cpm</b> como medium.' },
+    tiktok:    { bad: ['email','push','sms','afiliado'], hint: '<b>tiktok</b> como source combina com <b>social</b>, <b>cpm</b> ou <b>display</b>.' },
+    email:     { bad: ['cpc','cpm','display','social','afiliado'], hint: '<b>email</b> como source deve usar <b>email</b> como medium — os outros canais não fazem sentido aqui.' },
+    whatsapp:  { bad: ['cpc','cpm','display','afiliado'], hint: '<b>whatsapp</b> como source combina melhor com <b>sms</b> ou <b>social</b>.' },
+    instagram: { bad: ['cpc','cpm','email','push','sms','afiliado'], hint: '<b>instagram</b> como source é para posts orgânicos — use <b>organico</b> ou <b>social</b> como medium. Para campanhas pagas use <b>meta</b> como source.' },
+    facebook:  { bad: ['cpc','cpm','email','push','sms','afiliado'], hint: '<b>facebook</b> como source é para posts orgânicos — use <b>organico</b> ou <b>social</b> como medium. Para campanhas pagas use <b>meta</b> como source.' },
+    threads:   { bad: ['cpc','cpm','email','push','sms','afiliado'], hint: '<b>threads</b> como source é para posts orgânicos — use <b>organico</b> ou <b>social</b> como medium.' },
+    influencer:{ bad: ['cpc','cpm','email','push','sms','afiliado'], hint: '<b>influencer</b> como source combina com <b>social</b> ou <b>influencer</b> como medium.' },
+    organico:  { bad: ['cpc','cpm','display','social','afiliado','push','sms'], hint: '<b>organico</b> como source deve usar <b>organico</b> como medium — canais pagos contradizem a origem.' },
+  };
+
+  function validateURL(val) {
+    if (!val) return null; // empty = no state yet
+    try {
+      const u = new URL(val);
+      return u.protocol === 'http:' || u.protocol === 'https:';
+    } catch { return false; }
+  }
+
+  function checkIncoherence(source, medium) {
+    const rule = INCOHERENT[source];
+    if (!rule || !medium) return null;
+    if (rule.bad.includes(medium)) return rule.hint;
+    return null;
+  }
+
+  function buildURL() {
+    const baseEl = document.getElementById('url-base');
+    const base = baseEl.value.trim();
+    const source = document.getElementById('utm_source').value;
+    const medium = document.getElementById('utm_medium').value;
+    const campaign = document.getElementById('utm_campaign').value.trim();
+    const content = document.getElementById('utm_content').value.trim();
+    const term = document.getElementById('utm_term').value.trim();
+    const utmId = document.getElementById('utm_id').value.trim();
+    const sourcePlatform = document.getElementById('utm_source_platform').value;
+
+    // --- URL validation ---
+    const errUrl = document.getElementById('err-url');
+    const okUrl  = document.getElementById('ok-url');
+    const urlState = validateURL(base);
+    baseEl.classList.toggle('input-invalid', urlState === false);
+    baseEl.classList.toggle('input-valid',   urlState === true);
+    errUrl.classList.toggle('show', urlState === false);
+    okUrl.classList.toggle('show',  urlState === true);
+
+    // --- Incoherence check (before checklist so we can use result) ---
+    const incAlert = document.getElementById('incoherence-alert');
+    const incMsg   = document.getElementById('incoherence-msg');
+    const warning  = checkIncoherence(source, medium);
+    if (warning) {
+      incMsg.innerHTML = warning;
+      incAlert.classList.add('show');
+    } else {
+      incAlert.classList.remove('show');
+    }
+
+    // --- Checklist ---
+    document.getElementById('chk-url').innerHTML      = (urlState === true)  ? '✅ URL base informada'    : '⬜ URL base informada';
+    document.getElementById('chk-source').innerHTML   = source   ? '✅ utm_source definido'   : '⬜ utm_source definido';
+    const chkMedium = document.getElementById('chk-medium');
+    chkMedium.innerHTML = medium
+      ? (warning ? '⚠️ utm_medium definido (combinação suspeita)' : '✅ utm_medium definido')
+      : '⬜ utm_medium definido';
+    chkMedium.className = (medium && warning) ? 'warn' : '';
+    document.getElementById('chk-campaign').innerHTML = campaign ? '✅ utm_campaign definido' : '⬜ utm_campaign definido';
+
+    if (urlState !== true || !source || !medium || !campaign) {
+      document.getElementById('url-preview').innerHTML = '<span style="color:var(--muted);font-style:italic">Preencha os campos obrigatórios…</span>';
+      currentURL = '';
+      return;
+    }
+
+    const params = [];
+    if (source) params.push(['utm_source', source]);
+    if (medium) params.push(['utm_medium', medium]);
+    if (campaign) params.push(['utm_campaign', campaign]);
+    if (content) params.push(['utm_content', content]);
+    if (term) params.push(['utm_term', term]);
+    if (utmId) params.push(['utm_id', utmId]);
+    if (sourcePlatform) params.push(['utm_source_platform', sourcePlatform]);
+
+    const sep = base.includes('?') ? '&' : '?';
+    const queryString = params.map(([k,v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+    currentURL = base + sep + queryString;
+
+    let html = `<span class="url-base">${escHtml(base)}</span><span class="separator">${sep}</span>`;
+    html += params.map(([k,v], i) =>
+      (i > 0 ? '<span class="separator">&amp;</span>' : '') +
+      `<span class="param-key">${k}</span><span class="separator">=</span><span class="param-val">${escHtml(v)}</span>`
+    ).join('');
+    document.getElementById('url-preview').innerHTML = html;
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function copyToClipboard(text) {
+    // Try modern API first
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    }
+    fallbackCopy(text);
+    return Promise.resolve();
+  }
+
+  function fallbackCopy(text) {
+    const el = document.createElement('textarea');
+    el.value = text;
+    el.setAttribute('readonly', '');
+    el.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;';
+    document.body.appendChild(el);
+    el.focus();
+    el.select();
+    el.setSelectionRange(0, 99999);
+    try { document.execCommand('copy'); } catch(e) {}
+    document.body.removeChild(el);
+  }
+
+  function showCopyMsg(text) {
+    const msg = document.getElementById('copy-msg');
+    msg.textContent = text;
+    msg.classList.add('show');
+    setTimeout(() => msg.classList.remove('show'), 2500);
+  }
+
+  function copyURL() {
+    if (!currentURL) return;
+    copyToClipboard(currentURL).then(() => {
+      showCopyMsg('✓ Copiado para a área de transferência!');
+    }).catch(() => {
+      showCopyMsg('✓ Copiado!');
+    });
+  }
+
+  function saveToHistory() {
+    if (!currentURL) return;
+    const entry = {
+      url: currentURL,
+      source: document.getElementById('utm_source').value,
+      medium: document.getElementById('utm_medium').value,
+      campaign: document.getElementById('utm_campaign').value,
+      ts: Date.now()
+    };
+    history.unshift(entry);
+    if (history.length > 50) history.pop();
+    showCopyMsg('✓ Salvo no histórico!');
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('history-list');
+    if (history.length === 0) {
+      list.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><p>Nenhum link salvo ainda.<br>Gere e salve um link na aba Builder.</p></div>';
+      document.getElementById('stat-total').textContent = '0';
+      document.getElementById('stat-sources').textContent = '—';
+      document.getElementById('stat-medium').textContent = '—';
+      document.getElementById('stat-today').textContent = '0';
+      return;
+    }
+
+    document.getElementById('stat-total').textContent = history.length;
+    const sources = history.map(h => h.source).filter(Boolean);
+    const mediums = history.map(h => h.medium).filter(Boolean);
+    const topSource = sources.sort((a,b) => sources.filter(x=>x===b).length - sources.filter(x=>x===a).length)[0] || '—';
+    const topMedium = mediums.sort((a,b) => mediums.filter(x=>x===b).length - mediums.filter(x=>x===a).length)[0] || '—';
+    document.getElementById('stat-sources').textContent = topSource;
+    document.getElementById('stat-medium').textContent = topMedium;
+    const today = new Date().toDateString();
+    document.getElementById('stat-today').textContent = history.filter(h => new Date(h.ts).toDateString() === today).length;
+
+    list.innerHTML = history.map((item, idx) => `
+      <div class="history-item">
+        <div>
+          <div class="history-url">${escHtml(item.url)}</div>
+          <div class="history-meta">
+            ${item.source ? `<span class="tag tag-source">${item.source}</span>` : ''}
+            ${item.medium ? `<span class="tag tag-medium">${item.medium}</span>` : ''}
+            ${item.campaign ? `<span class="tag tag-campaign">${item.campaign}</span>` : ''}
+            <span style="font-size:.65rem;color:var(--muted);margin-left:4px">${new Date(item.ts).toLocaleString('pt-BR')}</span>
+          </div>
+        </div>
+        <div class="history-actions">
+          <button class="icon-btn" onclick="copyItem(${idx})" title="Copiar">📋</button>
+          <button class="icon-btn" onclick="deleteItem(${idx})" title="Excluir" style="color:var(--danger)">🗑</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function copyItem(idx) {
+    copyToClipboard(history[idx].url);
+    showCopyMsg('✓ Copiado!');
+  }
+
+  function deleteItem(idx) {
+    history.splice(idx, 1);
+    renderHistory();
+  }
+</script>
+</body>
+</html>
